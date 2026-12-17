@@ -1,0 +1,18 @@
+/dist/
+/registry/
+*.seed
+*.wrap.json
+*.test
+*.exe
+__pycache__/
+# Local builds, transport credentials and generated recovery packages
+/dv
+/dv-linux-amd64
+/vault-package/
+*.age
+*.agekey
+recovery.sops.json
+manifest.ed25519
+rclone*.conf
+.env
+.env.local
