@@ -16,3 +16,12 @@ manifest.ed25519
 rclone*.conf
 .env
 .env.local
+
+# The only public wraps/payload are the fixed, explicitly synthetic v0.1.0 fixture.
+!/vault/testdata/v010/package/A.wrap.json
+!/vault/testdata/v010/package/B.wrap.json
+!/vault/testdata/v010/package/C.wrap.json
+!/vault/testdata/v010/package/D.wrap.json
+!/vault/testdata/v010/package/payload.tar.gz.age
+!/vault/testdata/v010/package/recovery.sops.json
+!/vault/testdata/v010/package/manifest.ed25519

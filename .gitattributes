@@ -6,3 +6,7 @@
 *.ps1 text eol=crlf
 go.mod text eol=lf
 go.sum text eol=lf
+
+# Immutable public fixture: preserve signed file bytes on every OS.
+vault/testdata/v010/** -text
+vault/testdata/v010/package/manifest.ed25519 -text -diff

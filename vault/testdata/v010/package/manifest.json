@@ -1,0 +1,31 @@
+{
+  "format": "doomsday-vault/1",
+  "id": "a7bf8248f87fec3b62b1992f01938abc",
+  "created_utc": "2026-12-30T02:58:26Z",
+  "files": {
+    "A.wrap.json": {
+      "size": 335,
+      "sha256": "4729a5c3a4d036ead8e1abce20a8e03e059ea8f3e99e5808b917f35ff06e33d4"
+    },
+    "B.wrap.json": {
+      "size": 335,
+      "sha256": "e522320369000c8cbf54d8aebd42e548aa33a657994aca9a0b6d1085d53f2d91"
+    },
+    "C.wrap.json": {
+      "size": 335,
+      "sha256": "ccd0775b49958230f34e535fe958ab44ea38875d9c7aab7750c3d014d4ec698f"
+    },
+    "D.wrap.json": {
+      "size": 335,
+      "sha256": "89d6841054acdeb5303b3ee40eaed67a12922459d86f16c5039aebd8952c78f8"
+    },
+    "payload.tar.gz.age": {
+      "size": 873,
+      "sha256": "3b4f577fb4da7020f89d24f81a6e2f20757de87f3d70c477832ef41263a1f035"
+    },
+    "recovery.sops.json": {
+      "size": 2493,
+      "sha256": "d96031fbec0dc9aeb0410aa08f55ab44fc73d0e738423c6f03bc9eabc1e66aec"
+    }
+  }
+}
