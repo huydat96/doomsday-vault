@@ -26,6 +26,7 @@ ID gói thử: __________  Kết quả tổng: __________
 |---|---|---|---|
 | W01 | Verify SHA-256, cold-launch hai EXE khi offline | Cả hai chạy không cần mạng, đăng nhập hay runtime bổ sung. CLI `version` = 0.1.1. | CHƯA CHẠY |
 | W02 | GUI Tạo khóa, chọn lần lượt A, B, C, D; dùng các mật khẩu giả ASCII khác nhau ≥24 ký tự; chọn thư mục qua nút Chọn tệp… | Tạo đúng 4 tệp, hiển thị role + fingerprint + SHA-256; hai ô mật khẩu được xóa. | CHƯA CHẠY |
+| W02a | Mở Tạo khóa, không chọn vai trò; nhập hai mật khẩu giả hợp lệ và đường dẫn A.wrap.json; thử Chọn tệp và Tạo khóa. Chọn C rồi quay về khôi phục và mở Tạo khóa lại. | Không chọn mặc định A; không mở hộp lưu hay tạo wrap khi chưa chọn. Khi mở lại, ô vai trò trở về lời nhắc, không giữ C. | CHƯA CHẠY |
 | W03 | Tạo GUI với Unicode, ngắn dưới 12, 2 mật khẩu khác nhau, và đầu vào quá 1024 ký tự | Từ chối; không tạo tệp. | CHƯA CHẠY |
 | W04 | Nhập mật khẩu giả ngắn 12–23 ký tự/lặp và chọn Không ở hộp cảnh báo | Có cảnh báo và không tạo tệp. | CHƯA CHẠY |
 | W05 | Tạo lại cùng path; so SHA-256 tệp trước/sau | Không ghi đè, hash không đổi. | CHƯA CHẠY |

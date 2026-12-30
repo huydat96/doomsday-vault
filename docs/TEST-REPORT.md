@@ -142,3 +142,25 @@ bash scripts/offline-test.sh
 
 Log đầy đủ và hai bản vá được bàn giao riêng; xác minh đúng commit nền
 và áp Đợt 0 trước, Đợt 1 sau. Không dùng binary có hash sai.
+
+## 30/12/2026 — Explicit enrollment role selection (candidate)
+
+- Previous main commit `935be608ac25f7cd787b465a1ebf976dcfdf0e16`:
+  [GitHub Actions run 52673187212](https://github.com/huydat96/doomsday-vault/actions/runs/52673187212)
+  completed successfully on Ubuntu 24.04 and Windows Server 2025, including
+  `go vet` and `go test`; Linux CLI enrollment smoke also passed.
+  This is not the clean offline Windows drill.
+- The updated enrollment view uses an invalid prompt at index zero; A/B/C/D
+  must be explicitly selected. Reopening enrollment resets the prompt.
+  A typed A output path is not sufficient to create a master key.
+  No changes to the cryptographic format, recovery policy or dependencies.
+
+| Case | Result | Status |
+|---|---|---|
+| Linux Go 1.26.12 | mod verify, vet, test (11 test groups; optional offline/export/SOPS tests skipped), all 15 fixed compatibility cases | ĐẠT |
+| Linux CLI smoke | All four roles, invalid inputs, seven historical package recovery orders | ĐẠT |
+| Windows amd64 | Cross-vet, GUI test compiled, GUI and console binaries built; all output SHA-256 checked | ĐẠT (build/vet only) |
+| New GUI regression | No selected role / typed A output blocked, mismatched path rejected, explicit role mapping and reset: compiled, not executed on Windows for this candidate | CHƯA CHẠY |
+| Windows clean offline, W02a | Manual acceptance required; see updated drill sheet | CHƯA CHẠY |
+
+The prior published tag remains unchanged. No new release or real data was used.

@@ -18,7 +18,10 @@ Không cần mạng, tài khoản Google, dòng lệnh hay gói sao lưu để t
 ## Tạo khóa
 
 1. Mở EXE. Bấm **Tạo khóa** ở màn hình khôi phục.
-2. Chọn vai trò được giao. Mỗi người chỉ tạo khóa cho vai trò của mình.
+2. Chủ động chọn vai trò được giao trong ô **Chọn vai trò**. Không có vai trò
+   mặc định; chưa chọn thì không thể tạo khóa. Mỗi người chỉ tạo khóa cho
+   vai trò của mình. A có thể khôi phục một mình, nên không chọn A nếu được
+   giao vai trò B, C hoặc D.
 3. Nhập mật khẩu mới, nhập lại. Chỉ ký tự ASCII in được, gồm chữ không dấu,
    số, khoảng trắng và dấu câu ASCII (U+0020–U+007E), từ 12 đến 1024 ký tự.
    Ưu tiên ít nhất **24 ký tự được tạo ngẫu nhiên độc lập** hoặc các từ

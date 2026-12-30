@@ -63,8 +63,9 @@ func (a *app) initEnrollmentControls() {
 	a.controls = nil
 	a.control("STATIC", "TẠO KHÓA CÁ NHÂN (không cần mạng hoặc tài khoản)", 0, 0, 22, 17, 668, 26, 0)
 	a.control("STATIC", "Vai trò", 0, 0, 22, 51, 128, 24, 0)
-	a.enrollRole = a.control("COMBOBOX", "", wsTabStop|wsVScroll|0x0003, 0, 150, 48, 77, 170, idEnrollRole)
-	for _, role := range []string{"A", "B", "C", "D"} {
+	a.enrollRole = a.control("COMBOBOX", "", wsTabStop|wsVScroll|0x0003, 0, 150, 48, 200, 170, idEnrollRole)
+	// Index zero is a prompt, never a valid enrollment role.
+	for _, role := range []string{"-- Chọn vai trò --", "A", "B", "C", "D"} {
 		p := wide(role)
 		native(send, a.enrollRole, cbAddString, 0, uintptr(unsafe.Pointer(p)))
 	}
@@ -135,10 +136,10 @@ func (a *app) switchEnrollment(on bool) {
 
 func (a *app) selectedEnrollRole() string {
 	i, _, _ := native(send, a.enrollRole, cbGetCurSel, 0, 0)
-	if i > 3 {
+	if i < 1 || i > 4 {
 		return ""
 	}
-	return string("ABCD"[i])
+	return string("ABCD"[i-1])
 }
 
 func (a *app) browseWrap() {
@@ -191,6 +192,15 @@ func consumeNewPassword(w uintptr) ([]byte, error) {
 }
 
 func (a *app) enrollKey() {
+	// Require an explicit role choice even if a valid output path was typed.
+	role := a.selectedEnrollRole()
+	if role == "" {
+		clearPassword(a.enrollPass)
+		clearPassword(a.enrollRepeat)
+		a.setStatus("Chọn vai trò A, B, C hoặc D trước khi tạo khóa.")
+		setFocus(a.enrollRole)
+		return
+	}
 	// Always consume and wipe both fields, including validation failures.
 	pass, err := consumeNewPassword(a.enrollPass)
 	repeat, err2 := consumeNewPassword(a.enrollRepeat)
@@ -207,9 +217,8 @@ func (a *app) enrollKey() {
 		setFocus(a.enrollPass)
 		return
 	}
-	role := a.selectedEnrollRole()
 	path, local := localPath(ordinaryText(a.enrollPath, 32760))
-	if role == "" || !local || !strings.EqualFold(filepath.Base(path), role+".wrap.json") {
+	if !local || !strings.EqualFold(filepath.Base(path), role+".wrap.json") {
 		clear(pass)
 		a.setStatus("Chọn vai trò và nơi lưu trên ổ cục bộ với tên " + role + ".wrap.json.")
 		return

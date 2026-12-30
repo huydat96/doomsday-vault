@@ -19,7 +19,10 @@ or backup package for enrollment.
 ## Create a key
 
 1. Open the EXE. Select **Tạo khóa** (Create key) on the recovery screen.
-2. Choose your assigned role. Each custodian creates only their own key.
+2. Explicitly select your assigned role in the **Chọn vai trò** (Choose role)
+   list. There is no default role; creation is blocked until you choose.
+   Each custodian creates only their own key. A can recover alone, so do not
+   choose A if assigned B, C or D.
 3. Enter the new passphrase twice. Use 12–1024 printable ASCII characters
    (U+0020–U+007E), including unaccented letters, digits, ASCII punctuation,
    and spaces. Prefer **at least 24 independently random characters** or
