@@ -55,3 +55,90 @@ git diff bc5b8e0 --stat
 ```
 
 Bản vá gốc dành cho nhánh kiểm thử. Các thay đổi sau khi nhận bản vá được ghi trong lịch sử Git.
+
+---
+
+## Bổ sung 30/12/2026 — Đợt 0 và Đợt 1 (v0.1.1 candidate)
+
+**Phạm vi thực hiện:** Cloud Linux amd64 riêng, kernel 6.18.64, Go 1.26.12,
+CGO_ENABLED=0, GOAMD64=v1. Chỉ dùng dữ liệu và khóa giả. Base commit
+`e368f9f7f9168d0e17aa1aff3ede9c3e5e0e6c45` được xác nhận trùng
+`origin/main` và `v0.1.0^{}` khi clone. Không push, merge, tag, phát hành,
+truy cập máy cá nhân, N100 hoặc Drive thật. Không đổi go.mod/go.sum,
+`doomsday-vault/1`, tham số và cơ chế mật mã; `docs/FORMAT.md` giữ nguyên.
+
+**Thông tin bổ sung từ chủ dự án (không phải kết quả do Dot chạy):**
+Thử Google Drive thật ngày **17/12/2026** trên máy đóng gói mini Linux;
+đẩy gói lên Drive, tải về bằng tài khoản chỉ xem, khôi phục đúng bằng A,
+B+C, B+D, C+D, **do chủ dự án báo cáo, dữ liệu giả**.
+Các mục lịch sử ở trên được giữ nguyên; Dot không lặp lại kiểm thử Drive
+thật, không có thông tin biên nhận thực tế để xác minh độc lập ngày thử.
+
+### Đợt 0 — baseline và fixture cố định
+
+| Ca | Môi trường / bằng chứng | Trạng thái |
+|---|---|---|
+| Base commit, tag đã peel và main trùng | Git checkout cục bộ, đọc toàn bộ tài liệu, cmd, vault và scripts được yêu cầu. | ĐẠT |
+| Go toolchain và binary gốc | SHA-256 Go 1.26.12 tải từ go.dev kiểm theo danh mục phát hành; binary Linux v0.1.0 khớp chính xác `35d836fafa6a2b0aaa1ceae57a99b4e53377d58a87db2f317729804e7df203e5`, lệnh version trả 0.1.0. | ĐẠT |
+| Baseline go mod verify, go vet, go test | Linux: 5 nhóm test mặc định không skip, các ca quorum, lỗi dữ liệu, an toàn đường dẫn, khóa môi trường đều qua; 3 test tùy chọn chạy riêng dưới đây. Go test 6.078s. | ĐẠT |
+| Baseline Windows vet và biên dịch test | Linux cross-target Windows amd64, không chạy EXE. | ĐẠT (chỉ vet/build) |
+| Baseline SOPS độc lập | SOPS CLI upstream v3.13.0 kiểm checksum; B đơn bị từ chối, B+D phục hồi T và cây file khớp. | ĐẠT |
+| Baseline pilot 32 MiB | age v1.3.1 và rclone 1.60.1-DEV local, hash trước/sau và marker khớp. Không phải OAuth/Viewer thật. | ĐẠT |
+| Baseline CLI end-to-end | Binary phát hành v0.1.0 qua PTY; Git giả, Unicode, 32 MiB, rclone local, D→B, hash và git fsck. | ĐẠT |
+| Baseline ngoại tuyến | Network namespace chỉ loopback, fixture 128 MiB; hủy giữa lúc ghi, dọn staging, chạy lại C→B; hash khớp. | ĐẠT |
+| Tạo fixture bằng binary phát hành | Bốn wrap giả có mật khẩu Unicode; ID `a7bf8248f87fec3b62b1992f01938abc`; A/BC/CB/BD/DB/CD/DC đều khôi phục đúng hai file; giữ nguyên bytes, không lưu seed. | ĐẠT |
+| Fixture cố định chạy với source Đợt 0 | `TestCompatibilityV010` chạy 15 ca, gồm 7 đường mở đúng, B/C/D đơn, BB/CC/DD, sai mật khẩu/pin; tất cả qua. Go test Đợt 0 8.910s. | ĐẠT |
+| CI GitHub Actions | Workflow Linux/Windows quyền contents:read, không lưu credentials checkout, actions ghim SHA. Chưa push hoặc chạy runner GitHub. | CHƯA CHẠY |
+
+### Đợt 1 — phần mềm v0.1.1 candidate
+
+| Ca | Môi trường / bằng chứng | Trạng thái |
+|---|---|---|
+| Kiểm tra phụ thuộc và mã | Linux go mod verify, go vet, go test -count=1; 12 nhóm không skip, 2 nhóm tùy chọn chạy riêng. Go test 16.649s. | ĐẠT |
+| Chính sách tạo khóa | TestNewPassphrasePolicy: ASCII 12/1024, 0x20/0x7e, từ chối ngắn/dài, dấu, Unicode tổ hợp, emoji, tab, LF, NUL, DEL; cảnh báo dưới 24 hoặc lặp. | ĐẠT |
+| Tạo và tự kiểm tra wrap | TestCreateAndCheckWrap A/B/C/D, 4 recipient khác nhau; hash và fingerprint, sai mật khẩu, role tráo, không ghi đè, tranh chấp 2 lượt tạo chỉ 1 thắng, không dư tệp tạm bình thường. | ĐẠT |
+| Wrap hỏng/thiếu | TestCheckWrapMalformed: trống, JSON hỏng, quá giới hạn, thư mục, thiếu. | ĐẠT |
+| Wrap v0.1.0 | TestLegacyStandaloneWrap cả 4 vai trò, không chuẩn hóa/thay thế Unicode. | ĐẠT |
+| Registry v0.1.0 dùng tạo gói mới | TestPackWithLegacyRegistry: 4 wrap cũ nguyên bytes, pack v1 không cần mật khẩu; A, BD mở đúng. | ĐẠT |
+| Gói v0.1.0 qua CLI v0.1.1 thật | scripts/smoke-enrollment.py qua PTY, 7 tổ hợp A, BC/CB, BD/DB, CD/DC khởi động riêng, hash cây file khớp. | ĐẠT |
+| CLI enroll/check-wrap thật | Cả 4 vai trò, role/fingerprint/SHA-256 khớp; sai mật khẩu, không ghi đè, non-ASCII, quá ngắn, nhập lại sai, cảnh báo yếu, 4 wrap Unicode cũ, từ chối stdin không tương tác. Không thấy mật khẩu giả trong output. | ĐẠT |
+| Hồi quy mới | TestRecoveryMatrix, TestIntegrityAndInterruption, TestUnsafeArchives, TestDuplicateRecipientAndTamperedEnvelope, TestSOPSHasNoAmbientKeyAccess, SOPS CLI liên vận. | ĐẠT |
+| CLI pack/publish/restore | Bản dựng mới, PTY, Git giả, file Unicode và 32 MiB, rclone local, D→B, hash và git fsck. Từ “independently” trong log script cũ chỉ là đường dẫn local tách biệt, không phải tài khoản độc lập. | ĐẠT |
+| Hủy/khôi phục ngoại tuyến | scripts/offline-test.sh: fixture 128 MiB, Linux network namespace chỉ loopback; hủy giữa lúc ghi không tạo đích, C→B thử lại khớp hash. | ĐẠT |
+| Build Linux amd64 | ELF x86-64 tĩnh, version 0.1.1. SHA-256 `6ca218a1291124f196a5705908546508a5bfb3c6b7c358ae5e1891f661c8ebb4`. | ĐẠT |
+| Build GUI Windows amd64 | Cross-vet, PE32+ GUI; SHA-256 `3e8ac28041ee9c571ed9684fa7e236be4a398ee158132a8e2fa75494d15fd97a`. | ĐẠT (chỉ build/vet) |
+| Build CLI Windows amd64 | Cross-vet, PE32+ console; SHA-256 `f4cc53980b9c64d7d9ab7eee9c246f31b9ae9c6f906273a07fb13cca083ccd0f`. | ĐẠT (chỉ build/vet) |
+| Windows automated test | TestWindowsRecovery và TestWindowsEnrollment đã biên dịch thành test EXE; chưa thực thi trên Windows. Console Unicode/code page chưa thử runtime. | CHƯA CHẠY |
+| Windows sạch đã ngắt mạng | Phiếu riêng [WINDOWS-OFFLINE-DRILL.vi.md](WINDOWS-OFFLINE-DRILL.vi.md); chủ dự án thực hiện. | CHƯA CHẠY |
+| Google Drive thật, tài khoản hai phía | Dot không được cấp quyền truy cập trong đợt này; xem báo cáo chủ dự án 17/12 ở trên. | CHƯA CHẠY (Dot) |
+| Bốn người thật, dữ liệu thật, hiệu năng N100, mất điện cứng | Ngoài phạm vi Đợt 0/1; không sử dụng dữ liệu thật. | CHƯA CHẠY |
+| Chứng thực nguồn gốc, kiểm tra build tái lập, govulncheck mới | Hoãn Đợt 4, chưa chạy cho bản v0.1.1. | CHƯA CHẠY |
+
+Không chuyển trạng thái build Windows thành nghiệm thu chạy thực tế.
+Bản v0.1.1 chưa được phát hành và không nên dùng làm bản sao duy nhất.
+Đợt 2–4 chưa thực hiện. Script publish cũ còn nguyên; tuyệt đối không đặt
+OAuth Viewer trên máy đóng gói. Mức WRITER_READBACK và VIEWER_VERIFIED
+sẽ được triển khai tách máy ở Đợt 2 sau khi duyệt.
+
+### Lệnh kiểm thử và dựng
+
+```bash
+export GOTOOLCHAIN=local CGO_ENABLED=0 GOAMD64=v1 GOTELEMETRY=off
+go mod download
+go mod verify
+go vet -mod=readonly ./...
+go test -mod=readonly -count=1 -v ./...
+DV_SOPS_CLI=/path/to/verified/sops go test -mod=readonly -count=1 -v -run '^TestOfficialSOPSInterop$' ./vault
+GOOS=windows GOARCH=amd64 go vet -mod=readonly ./...
+GOOS=windows GOARCH=amd64 go test -mod=readonly -c -o /tmp/dv-gui.test.exe ./cmd/DoomsdayVault
+GOOS=windows GOARCH=amd64 go test -mod=readonly -c -o /tmp/dv-vault.test.exe ./vault
+bash scripts/build.sh dist
+python3 scripts/notices.py dist/THIRD-PARTY-NOTICES.txt
+python3 scripts/smoke-enrollment.py dist/dv-linux-amd64
+python3 scripts/smoke-cli.py dist/dv-linux-amd64
+bash scripts/offline-test.sh
+(cd dist && sha256sum -c SHA256SUMS)
+```
+
+Log đầy đủ và hai bản vá được bàn giao riêng; xác minh đúng commit nền
+và áp Đợt 0 trước, Đợt 1 sau. Không dùng binary có hash sai.

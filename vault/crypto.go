@@ -61,8 +61,11 @@ func (e Envelope) aead(password []byte) (cipher.AEAD, error) {
 	return cipher.NewGCM(block)
 }
 func Register(role string, password []byte) (Envelope, error) {
-	if !validRole(role) || len(password) < 12 || len(password) > 1024 {
-		return Envelope{}, errors.New("use role A-D and a unique high-entropy passphrase of 12–1024 UTF-8 bytes")
+	if !validRole(role) {
+		return Envelope{}, errors.New("choose role A, B, C or D")
+	}
+	if err := ValidateNewPassphrase(password); err != nil {
+		return Envelope{}, err
 	}
 	id, err := age.GenerateX25519Identity()
 	if err != nil {

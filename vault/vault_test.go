@@ -19,8 +19,8 @@ import (
 )
 
 var demo = map[string][]byte{
-	"A": []byte("Synthetic Master • Pass 7"), "B": []byte("Synthetic B • Pass 7"),
-	"C": []byte("Synthetic C • Pass 7"), "D": []byte("Synthetic D • Pass 7"),
+	"A": []byte("Synthetic Master ASCII Pass 7"), "B": []byte("Synthetic B ASCII Pass 7"),
+	"C": []byte("Synthetic C ASCII Pass 7"), "D": []byte("Synthetic D ASCII Pass 7"),
 }
 
 type fixture struct{ p, src, reg, sk, pin string }

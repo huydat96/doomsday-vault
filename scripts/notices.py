@@ -7,7 +7,7 @@ import sys
 
 out = Path(sys.argv[1])
 modules = {}
-for target, package in (("linux", "./cmd/dv"), ("windows", "./cmd/DoomsdayVault")):
+for target, package in (("linux", "./cmd/dv"), ("windows", "./cmd/DoomsdayVault"), ("windows", "./cmd/dv")):
     env = dict(os.environ, GOOS=target, GOARCH="amd64", CGO_ENABLED="0")
     spec = '{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}'
     rows = subprocess.check_output(["go","list","-mod=readonly","-deps","-f",spec,package], env=env, text=True)

@@ -34,3 +34,8 @@ jobs:
       - run: go mod verify
       - run: go vet -mod=readonly ./...
       - run: go test -count=1 -mod=readonly -v ./...
+      - name: Exercise Linux CLI enrollment against frozen fixture
+        if: runner.os == 'Linux'
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/dv-test" ./cmd/dv
+          python3 scripts/smoke-enrollment.py "$RUNNER_TEMP/dv-test"

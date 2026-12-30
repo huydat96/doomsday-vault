@@ -110,6 +110,7 @@ const (
 	jobOpen jobKind = iota + 1
 	jobUnlock
 	jobRestore
+	jobEnroll
 )
 
 type result struct {
@@ -118,21 +119,26 @@ type result struct {
 	role  string
 	ready bool
 	err   error
+	wrap  vault.WrapInfo
 }
 
 // The UI thread owns all app state. The worker temporarily borrows the
 // verified session; commands that could touch it are disabled while busy.
 // Only a job result crosses back to the UI thread.
 type app struct {
-	h, instance, font                                                    uintptr
-	dpi                                                                  int
-	pkg, trust, verify, role, pass, unlock, dest, restore, reset, status uintptr
-	verified                                                             *vault.Verified
-	accepted                                                             map[string]bool
-	ready, busy, closing                                                 bool
-	cancel                                                               context.CancelFunc
-	operation                                                            jobKind
-	result                                                               chan result
+	h, instance, font                                                                                                        uintptr
+	dpi                                                                                                                      int
+	pkg, trust, verify, role, pass, unlock, dest, restore, reset, status                                                     uintptr
+	verified                                                                                                                 *vault.Verified
+	accepted                                                                                                                 map[string]bool
+	ready, busy, closing                                                                                                     bool
+	cancel                                                                                                                   context.CancelFunc
+	operation                                                                                                                jobKind
+	result                                                                                                                   chan result
+	controls                                                                                                                 []uintptr
+	enrollmentControls                                                                                                       []uintptr
+	enrollMode                                                                                                               bool
+	enrollModeButton, enrollRole, enrollPass, enrollRepeat, enrollPath, enrollBrowse, enrollCreate, enrollBack, enrollStatus uintptr
 }
 
 var ui app
@@ -222,6 +228,7 @@ func (a *app) control(class, name string, style, ex uintptr, x, y, w, h int, id 
 		panic("Không tạo được bộ điều khiển Windows")
 	}
 	native(send, ctl, wmSetFont, a.font, 1)
+	a.controls = append(a.controls, ctl)
 	return ctl
 }
 
@@ -258,6 +265,7 @@ func (a *app) initControls() {
 	a.control("STATIC", "Đường dẫn đích", 0, 0, 22, 323, 128, 25, 0)
 	a.dest = a.control("EDIT", "", wsTabStop|esAutoHScroll, wsExClient, 150, 320, 540, 29, idDestination)
 	a.restore = a.control("BUTTON", "Khôi phục", wsTabStop, 0, 563, 366, 127, 33, idRestore)
+	a.enrollModeButton = a.control("BUTTON", "Tạo khóa", wsTabStop, 0, 22, 366, 127, 33, idEnrollMode)
 	a.reset = a.control("BUTTON", "Làm lại", wsTabStop, 0, 426, 366, 127, 33, idReset)
 	a.status = a.control("STATIC", "", 0, 0, 22, 420, 668, 76, idStatus)
 
@@ -266,6 +274,7 @@ func (a *app) initControls() {
 	}
 	native(send, a.trust, emLimitText, 256, 0)
 	native(send, a.pass, emLimitText, 1024, 0)
+	a.initEnrollmentControls()
 	a.update()
 	a.setStatus("Chưa xác minh gói. Không cần mạng, OTP hay tài khoản sau khi tải gói.")
 }
@@ -273,6 +282,9 @@ func (a *app) initControls() {
 func (a *app) update() {
 	ok := !a.busy && !a.closing
 	opened := a.verified != nil
+	enabled(a.enrollModeButton, ok && !opened && !a.enrollMode)
+	a.updateEnrollment(ok)
+	ok = ok && !a.enrollMode
 	enabled(a.pkg, ok && !opened)
 	enabled(a.trust, ok && !opened)
 	enabled(a.verify, ok && !opened)
@@ -295,6 +307,10 @@ func (a *app) update() {
 
 func (a *app) setStatus(s string) {
 	// Win32 STATIC treats & as an accelerator, so escape it in errors/paths.
+	if a.enrollMode {
+		labelText(a.enrollStatus, s)
+		return
+	}
 	labelText(a.status, strings.ReplaceAll(s, "&", "&&"))
 }
 
@@ -407,6 +423,10 @@ func (a *app) resetSession() {
 	a.accepted = nil
 	a.ready = false
 	clearPassword(a.pass)
+	if a.enrollPass != 0 {
+		clearPassword(a.enrollPass)
+		clearPassword(a.enrollRepeat)
+	}
 	labelText(a.dest, "")
 	native(send, a.role, cbSetCurSel, 0, 0)
 	a.update()
@@ -434,6 +454,17 @@ func (a *app) finish() {
 	}
 
 	switch r.kind {
+	case jobEnroll:
+		a.update()
+		if r.err != nil {
+			a.setStatus("Không tạo được khóa. " + r.err.Error())
+			setFocus(a.enrollPass)
+		} else {
+			a.setStatus("Đã lưu và mở lại khóa thành công.\r\nVai trò: " + r.wrap.Role +
+				"\r\nFingerprint khóa công khai (SHA-256):\r\n" + r.wrap.RecipientFingerprint +
+				"\r\nSHA-256 tệp wrap:\r\n" + r.wrap.SHA256)
+			setFocus(a.enrollStatus)
+		}
 	case jobOpen:
 		if r.err != nil {
 			if r.v != nil {
@@ -510,19 +541,38 @@ func wndProc(h, msg, wp, lp uintptr) uintptr {
 			break
 		}
 		switch wp & 0xffff {
+		case idEnrollMode:
+			if !a.busy && a.verified == nil && !a.enrollMode {
+				a.switchEnrollment(true)
+			}
+		case idEnrollBack:
+			if !a.busy && a.enrollMode {
+				a.switchEnrollment(false)
+			}
+		case idEnrollBrowse:
+			if !a.busy && a.enrollMode {
+				a.browseWrap()
+			}
+		case idEnrollCreate:
+			if !a.busy && a.enrollMode {
+				a.enrollKey()
+			}
 		case idVerify:
-			if !a.busy && a.verified == nil {
+			if !a.enrollMode && !a.busy && a.verified == nil {
 				a.verifyPackage()
 			}
 		case idUnlock:
-			if !a.busy && a.verified != nil && !a.ready {
+			if !a.enrollMode && !a.busy && a.verified != nil && !a.ready {
 				a.unlockRole()
 			}
 		case idRestore:
-			if !a.busy && a.ready {
+			if !a.enrollMode && !a.busy && a.ready {
 				a.restorePackage()
 			}
 		case idReset:
+			if a.enrollMode {
+				return 0
+			}
 			if a.cancel != nil {
 				a.cancel()
 				a.setStatus("Đã yêu cầu hủy. Đang chờ thao tác kết thúc…")
@@ -588,7 +638,7 @@ func run() error {
 	size := bounds{right: int32(ui.px(712)), bottom: int32(ui.px(502))}
 	native(rect, uintptr(unsafe.Pointer(&size)), wsMain, 0, 0)
 	const cwUseDefault = uintptr(0x80000000)
-	title := wide("Doomsday Vault 0.1.0 | Khôi phục ngoại tuyến")
+	title := wide("Doomsday Vault " + vault.Version + " | Khôi phục ngoại tuyến / Tạo khóa")
 	var e error
 	ui.h, _, e = native(create, 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), wsMain,
 		cwUseDefault, cwUseDefault, uintptr(size.right-size.left), uintptr(size.bottom-size.top), 0, 0, ui.instance, 0)

@@ -19,7 +19,7 @@ import (
 	"filippo.io/age"
 )
 
-const Version = "0.1.0"
+const Version = "0.1.1"
 const format = "doomsday-vault/1"
 const payload = "payload.tar.gz.age"
 const escrow = "recovery.sops.json"
@@ -82,15 +82,11 @@ func WriteSigner(path string) (string, error) {
 	return pk, saveExclusive(path, seed, 0600)
 }
 func WriteEnvelope(path, role string, password []byte) (string, error) {
-	e, err := Register(role, password)
+	info, err := CreateWrap(path, role, password)
 	if err != nil {
 		return "", err
 	}
-	b, err := encodeJSON(e)
-	if err != nil {
-		return "", err
-	}
-	return e.Recipient, saveExclusive(path, b, 0600)
+	return info.Recipient, nil
 }
 func loadEnvelopes(root *os.Root) (map[string]Envelope, error) {
 	envs := make(map[string]Envelope, 4)

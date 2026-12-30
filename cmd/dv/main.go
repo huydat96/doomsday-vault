@@ -47,9 +47,14 @@ func parse(f *flag.FlagSet, args []string, required ...*string) error {
 	}
 	return nil
 }
+func printWrap(info vault.WrapInfo) {
+	fmt.Printf("Role: %s\nRecipient fingerprint (SHA-256): %s\nWrap SHA-256: %s\n",
+		info.Role, info.RecipientFingerprint, info.SHA256)
+}
+
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("commands: version, signer-init, enroll, pack, verify, restore")
+		return errors.New("commands: version, signer-init, enroll, check-wrap, pack, verify, restore")
 	}
 	args = append([]string(nil), args...)
 	cmd := args[0]
@@ -88,6 +93,9 @@ func run(ctx context.Context, args []string) error {
 			return e
 		}
 		defer clear(p)
+		if e = vault.ValidateNewPassphrase(p); e != nil {
+			return e
+		}
 		q, e := secret("Repeat recovery passphrase: ")
 		if e != nil {
 			return e
@@ -96,11 +104,29 @@ func run(ctx context.Context, args []string) error {
 		if subtle.ConstantTimeCompare(p, q) != 1 {
 			return errors.New("passphrases do not match")
 		}
-		recipient, e := vault.WriteEnvelope(*out, *role, p)
+		if vault.WeakNewPassphrase(p) {
+			fmt.Fprintln(os.Stderr, "WARNING: short or repetitive passphrase; prefer at least 24 randomly generated ASCII characters. Length alone does not prove strength.")
+		}
+		info, e := vault.CreateWrap(*out, *role, p)
 		if e != nil {
 			return e
 		}
-		fmt.Println(*role, recipient)
+		printWrap(info)
+	case "check-wrap":
+		path := f.String("wrap", "", "path to an existing role .wrap.json")
+		if e := parse(f, args, path); e != nil {
+			return e
+		}
+		p, e := secret("Recovery passphrase: ")
+		if e != nil {
+			return e
+		}
+		defer clear(p)
+		info, e := vault.CheckWrap(*path, p)
+		if e != nil {
+			return e
+		}
+		printWrap(info)
 	case "pack":
 		src := f.String("src", "", "consistent source snapshot")
 		reg := f.String("registry", "", "directory containing four .wrap.json files")

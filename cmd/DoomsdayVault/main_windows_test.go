@@ -3,7 +3,6 @@
 package main
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -11,38 +10,28 @@ import (
 	"testing"
 	"time"
 	"unsafe"
-
-	"github.com/huydat96/doomsday-vault/vault"
 )
 
 // Exercise the real edit controls and worker callbacks without showing a window.
 // All handles belong to this test. No external desktop session is required.
 func TestWindowsRecovery(t *testing.T) {
 	base := t.TempDir()
-	src := filepath.Join(base, "Hồ sơ")
-	reg := filepath.Join(base, "registry")
-	pkg := filepath.Join(base, "gói thử")
 	check := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	check(os.Mkdir(src, 0700))
-	check(os.Mkdir(reg, 0700))
-	const sample = "Thử khôi phục trên Windows"
-	const file = "Bản vẽ Δ.txt"
-	check(os.WriteFile(filepath.Join(src, file), []byte(sample), 0600))
-	password := func(role string) string { return "Dữ liệu thử 🔑 " + role }
-	for _, role := range []string{"A", "B", "C", "D"} {
-		_, err := vault.WriteEnvelope(filepath.Join(reg, role+".wrap.json"), role, []byte(password(role)))
-		check(err)
-	}
-	seed := filepath.Join(base, "test.seed")
-	pin, err := vault.WriteSigner(seed)
+	fixture, err := filepath.Abs(filepath.Join("..", "..", "vault", "testdata", "v010"))
 	check(err)
-	_, err = vault.Pack(context.Background(), src, reg, seed, pkg)
+	pkg := filepath.Join(fixture, "package")
+	pinBytes, err := os.ReadFile(filepath.Join(fixture, "pin.txt"))
 	check(err)
+	pin := strings.TrimSpace(string(pinBytes))
+	file := "Mẫu Δ.txt"
+	sample, err := os.ReadFile(filepath.Join(fixture, "expected", file))
+	check(err)
+	password := func(role string) string { return "Public synthetic fixture • role " + role + " only 2026" }
 
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -100,7 +89,7 @@ func TestWindowsRecovery(t *testing.T) {
 		}
 		b, err := os.ReadFile(filepath.Join(dst, file))
 		check(err)
-		if string(b) != sample {
+		if string(b) != string(sample) {
 			t.Fatalf("restored file mismatch for %s", order)
 		}
 	}
